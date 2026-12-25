@@ -1,12 +1,26 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for more information:
-# https://docs.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
-# https://containers.dev/guide/dependabot
+# Dependabot version updates for the ecosystems this repository actually uses.
+# (The previous config watched "devcontainers", but the repo has no devcontainer, so every
+# weekly run failed with "Neither .devcontainer.json nor .devcontainer/devcontainer.json ... found".)
+# https://docs.github.com/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 
 version: 2
 updates:
- - package-ecosystem: "devcontainers"
-   directory: "/"
-   schedule:
-     interval: weekly
+  # Python requirements of each chapter's finished code, plus the chapter 7 SDK.
+  - package-ecosystem: "pip"
+    directories:
+      - "/chapter3/complete"
+      - "/chapter4/complete"
+      - "/chapter5/complete"
+      - "/chapter6/complete"
+      - "/chapter7/complete/sdk"
+    schedule:
+      interval: "monthly"
+    groups:
+      python-dependencies:
+        patterns: ["*"]
+
+  # Base image of the chapter 6 Dockerfile (python:3.10-slim).
+  - package-ecosystem: "docker"
+    directory: "/chapter6/complete"
+    schedule:
+      interval: "monthly"
