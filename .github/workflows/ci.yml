@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  chapters:
+    name: chapter ${{ matrix.chapter }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        chapter: [3, 4, 5, 6]
+    defaults:
+      run:
+        working-directory: chapter${{ matrix.chapter }}/complete
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: chapter${{ matrix.chapter }}/complete/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  sdk:
+    name: chapter 7 SDK (against the chapter 6 API)
+    runs-on: ubuntu-latest
+    env:
+      SWC_API_BASE_URL: http://0.0.0.0:8000  # the address the SDK tests expect
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            chapter6/complete/requirements.txt
+            chapter7/complete/sdk/pyproject.toml
+      - name: Install the API and the SDK
+        run: |
+          pip install -r chapter6/complete/requirements.txt
+          pip install -e chapter7/complete/sdk pandas  # the tests also read CSVs with pandas
+      - name: Start the chapter 6 API
+        working-directory: chapter6/complete
+        run: |
+          nohup uvicorn main:app --host 0.0.0.0 --port 8000 > ../../api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/ && exit 0; sleep 1; done
+          cat ../../api.log; exit 1
+      - name: SDK tests
+        working-directory: chapter7/complete/sdk
+        run: python -m pytest -q
