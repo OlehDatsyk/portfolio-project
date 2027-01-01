@@ -1,6 +1,6 @@
 # Dockerfile for Chapter 6
 # Start with the slim parent image
-FROM python:3.10-slim
+FROM python:3.15-slim
 
 # set the Docker working directory
 WORKDIR /code
